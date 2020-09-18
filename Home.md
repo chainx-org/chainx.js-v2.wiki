@@ -97,6 +97,68 @@ async function main() {
 main()
 ```
 
+### Subscribe Block Updates
+
+This example shows how to subscribe to and later unsubscribe from listening to block updates.
+In this example we're calling the built-in unsubscribe() function after a timeOut of 20s to cleanup and unsubscribe from listening to updates.
+
+```js
+const  { ApiPromise } = require('@polkadot/api');
+const { WsProvider } = require('@polkadot/rpc-provider');
+const { options } =  require('@chainx-v2/api');
+
+async function main() {
+    const wsProvider = new WsProvider('wss://staging-1.chainx.org/ws');
+    const api =  await ApiPromise.create(options({ provider: wsProvider }));
+    await api.isReady;
+    // use api
+    // Subscribe to chain updates and log the current block number on update.
+    const unsubscribe = await api.rpc.chain.subscribeNewHeads((header) => {
+       console.log(`Chain is at block: #${header.number}`);
+    });
+    
+    // In this example we're calling the unsubscribe() function that is being
+    // returned by the api call function after 20s.
+     setTimeout(() => {
+       unsubscribe();
+       console.log('Unsubscribed');
+     }, 20000);
+}
+main()
+```
+
+### Read Storage
+In addition to querying the latest storage, you can make storage queries at a specific blockhash. 
+Be aware that the node applies a pruning strategy and typically only keeps the last 256 blocks, unless run in archive mode.
+
+```js
+const  { ApiPromise } = require('@polkadot/api');
+const { WsProvider } = require('@polkadot/rpc-provider');
+const { options } =  require('@chainx-v2/api');
+// Our address for Alice on the dev chain
+const ALICE = '5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY';
+const BOB = '5FHneW46xGXgs5mUiveU4sbTyGBzmstUspZC92UhjJM694ty';
+
+async function main() {
+    const wsProvider = new WsProvider('wss://staging-1.chainx.org/ws');
+    const api =  await ApiPromise.create(options({ provider: wsProvider }));
+    await api.isReady;
+    // Retrieve the last block header, extracting the hash and parentHash
+    const { hash, parentHash } = await api.rpc.chain.getHeader();
+    console.log(`last header hash ${hash.toHex()}`);
+    
+    // Retrieve the balance at the preceding block for Alice. For at queries
+    // the format is always `.at(<blockhash>, ...params)`
+    const balance = await api.query.system.account.at(parentHash, ALICE);
+    console.log(`Alice's balance at ${parentHash.toHex()} was ${balance.data.free}`);
+    // Now perform a multi query, returning multiple balances at once
+    const balances = await api.query.system.account.multi([ALICE, BOB]);
+    console.log(`Current balances for Alice and Bob are ${balances[0].data.free} and ${balances[1].data.free}`);
+}
+main()
+```
+
+
 ### Account Module
 We can generaet an account Object by ```js chainx.account.from(seed | privateKey | mnemonic)```  
 
