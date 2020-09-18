@@ -40,6 +40,63 @@ async function main() {
 main()
 ```
 
+### Simple Connect 
+
+```js
+const  { ApiPromise } = require('@polkadot/api');
+const { WsProvider } = require('@polkadot/rpc-provider');
+const { options } =  require('@chainx-v2/api');
+
+async function main() {
+    const wsProvider = new WsProvider('wss://staging-1.chainx.org/ws');
+    const api =  await ApiPromise.create(options({ provider: wsProvider }));
+    await api.isReady;
+    // use api
+    
+    const [chain, nodeName, nodeVersion] = await Promise.all([
+       api.rpc.system.chain(),
+       api.rpc.system.name(),
+       api.rpc.sytem.version()
+    ])
+    console.log(`You are connected to chain ${chain} using ${nodeName} v${nodeVersion} `)
+}
+main()
+
+```
+### Account Balances
+ChainX NetWork supports multi-currencies. Network native token (PCX) can be queried via system balance.
+
+```js
+const  { ApiPromise } = require('@polkadot/api');
+const { WsProvider } = require('@polkadot/rpc-provider');
+const { options } =  require('@chainx-v2/api');
+async function main() {
+    const wsProvider = new WsProvider('wss://staging-1.chainx.org/ws');
+    const api =  await ApiPromise.create(options({ provider: wsProvider }));
+    await api.isReady;
+    // use api
+    const Alice = '5GrwvaEF5zXb26Fz9rcQpDWS57CtERHpNehXCPcNoHGKutQY';
+    // Retrieve the initial balance. Since the call has no callback, it is simply a promise
+    // that resolves to the current on-chain value
+    let { data: { free: previousFree }, nonce: previousNonce } = await api.query.system.account(Alice);
+    console.log(`${Alice} has a balance of ${previousFree}, nonce ${previousNonce}`);
+    console.log(`You may leave this example running and start example 06 or transfer any value to ${Alice}`);
+    // Here we subscribe to any balance changes and update the on-screen value
+    api.query.system.account(Alice, ({ data: { free: currentFree }, nonce: currentNonce }) => {
+        // Calculate the delta
+        const change = currentFree.sub(previousFree);
+        // Only display positive value changes (Since we are pulling `previous` above already,
+        // the initial balance change will also be zero)
+        if (!change.isZero()) {
+          console.log(`New balance change of ${change}, nonce ${currentNonce}`);
+          previousFree = currentFree;
+          previousNonce = currentNonce;
+        }
+    });
+}
+main()
+```
+
 ### Account Module
 We can generaet an account Object by ```js chainx.account.from(seed | privateKey | mnemonic)```  
 
@@ -87,6 +144,7 @@ const account3 = Account.from(privateKey1);
 console.log('address:', account3.address());
 
 ```
+
 
 
 
