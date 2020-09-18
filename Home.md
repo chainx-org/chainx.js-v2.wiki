@@ -158,7 +158,6 @@ async function main() {
 main()
 ```
 
-
 ### Account Module
 We can generaet an account Object by ```js chainx.account.from(seed | privateKey | mnemonic)```  
 
